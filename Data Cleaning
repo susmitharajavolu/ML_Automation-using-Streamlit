@@ -1,0 +1,58 @@
+
+elif menu == "Data Cleaning":
+
+    st.title("Data Cleaning")
+
+    if "df" not in st.session_state:
+        st.warning("Please upload a dataset first.")
+
+    else:
+        df = st.session_state["df"].copy()
+
+        st.subheader("Missing Values")
+        st.write(df.isnull().sum())
+
+        st.subheader("Handle Missing Values")
+
+        method = st.selectbox(
+            "Select Cleaning Method",
+            ["Mean", "Median", "Mode", "Drop Rows"]
+        )
+
+        if st.button("Clean Missing Values"):
+
+            if method == "Mean":
+                for col in df.select_dtypes(include="number").columns:
+                    df[col] = df[col].fillna(df[col].mean())
+
+            elif method == "Median":
+                for col in df.select_dtypes(include="number").columns:
+                    df[col] = df[col].fillna(df[col].median())
+
+            elif method == "Mode":
+                for col in df.columns:
+                    if not df[col].mode().empty:
+                        df[col] = df[col].fillna(df[col].mode()[0])
+
+            elif method == "Drop Rows":
+                df = df.dropna()
+
+            st.session_state["df"] = df
+
+            st.success("Missing values handled successfully!")
+
+        st.subheader("Remove Duplicate Rows")
+
+        st.write("Duplicate Rows:", df.duplicated().sum())
+
+        if st.button("Remove Duplicates"):
+            df = df.drop_duplicates()
+            st.session_state["df"] = df
+
+            st.success("Duplicate rows removed!")
+
+        st.subheader("Cleaned Dataset")
+        st.dataframe(st.session_state["df"])
+
+        st.subheader("Remaining Missing Values")
+        st.write(st.session_state["df"].isnull().sum())

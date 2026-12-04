@@ -1,0 +1,73 @@
+
+elif menu == "Preprocessing":
+
+    st.title("Data Preprocessing")
+
+    if "df" not in st.session_state:
+        st.warning("Please upload a dataset first.")
+
+    else:
+        df = st.session_state["df"].copy()
+
+        st.subheader("Select Target Column")
+
+        target = st.selectbox(
+            "Choose Target Column",
+            df.columns
+        )
+
+        if st.button("Preprocess Data"):
+
+            from sklearn.preprocessing import LabelEncoder, StandardScaler
+
+            # Separate features and target
+            X = df.drop(columns=[target])
+            y = df[target]
+
+            # Handle missing values
+            for col in X.columns:
+                if X[col].isnull().any():
+                    if X[col].dtype == "object":
+                        X[col] = X[col].fillna(
+                            X[col].mode()[0] if not X[col].mode().empty else "Unknown"
+                        )
+                    else:
+                        X[col] = X[col].fillna(X[col].median())
+
+            # Encode categorical features
+            X = pd.get_dummies(X, drop_first=True)
+
+            # Encode categorical target
+            if y.dtype == "object":
+                y = y.fillna(y.mode()[0])
+                encoder = LabelEncoder()
+                y = encoder.fit_transform(y)
+
+            # Check target missing values
+            else:
+                y = y.fillna(y.median())
+
+            # Feature scaling
+            scaler = StandardScaler()
+            X = pd.DataFrame(
+                scaler.fit_transform(X),
+                columns=X.columns,
+                index=X.index
+            )
+
+            # Store processed data
+            st.session_state["X_processed"] = X
+            st.session_state["y_processed"] = y
+            st.session_state["processed_df"] = X.copy()
+            st.session_state["target_column"] = target
+
+            st.success("Data preprocessing completed!")
+
+            st.subheader("Processed Features")
+            st.dataframe(X.head())
+
+            st.subheader("Target Variable")
+            st.write(y[:5])
+
+            st.write("X Shape:", X.shape)
+            st.write("Y Shape:", y.shape)

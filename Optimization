@@ -1,0 +1,89 @@
+from sklearn.model_selection import GridSearchCV
+
+
+elif menu == "Optimization":
+
+    st.title("Hyperparameter Optimization")
+
+    if "trained_model" not in st.session_state:
+        st.warning("Please train a model first.")
+
+    else:
+        model_name = st.session_state["model_name"]
+        problem_type = st.session_state["problem_type"]
+
+        param_grid = {}
+
+        if model_name == "Logistic Regression":
+            param_grid = {
+                "logisticregression__C": [0.1, 1, 10]
+            }
+
+        elif model_name == "Decision Tree":
+            param_grid = {
+                "decisiontreeclassifier__max_depth": [3, 5, 10]
+            }
+
+        elif model_name == "Random Forest" and problem_type == "Classification":
+            param_grid = {
+                "randomforestclassifier__n_estimators": [50, 100],
+                "randomforestclassifier__max_depth": [5, 10]
+            }
+
+        elif model_name == "Random Forest" and problem_type == "Regression":
+            param_grid = {
+                "randomforestregressor__n_estimators": [50, 100],
+                "randomforestregressor__max_depth": [5, 10]
+            }
+
+        elif model_name == "SVM":
+            param_grid = {
+                "svc__C": [0.1, 1, 10],
+                "svc__kernel": ["linear", "rbf"]
+            }
+
+        elif model_name == "Linear Regression":
+            param_grid = {
+                "linearregression__fit_intercept": [True, False]
+            }
+
+        elif model_name == "SVR":
+            param_grid = {
+                "svr__C": [0.1, 1, 10],
+                "svr__kernel": ["linear", "rbf"]
+            }
+
+        if st.button("Optimize Model"):
+
+            try:
+                scoring = (
+                    "accuracy" if problem_type == "Classification"
+                    else "r2"
+                )
+
+                grid = GridSearchCV(
+                    estimator=st.session_state["trained_model"],
+                    param_grid=param_grid,
+                    cv=3,
+                    scoring=scoring,
+                    n_jobs=-1
+                )
+
+                with st.spinner("Optimizing model..."):
+                    grid.fit(
+                        st.session_state["X_train"],
+                        st.session_state["y_train"]
+                    )
+
+                st.session_state["best_model"] = grid.best_estimator_
+
+                st.success("Optimization completed!")
+
+                st.subheader("Best Parameters")
+                st.write(grid.best_params_)
+
+                st.subheader("Best Score")
+                st.write(grid.best_score_)
+
+            except Exception as e:
+                st.error(f"Optimization Error: {e}")
